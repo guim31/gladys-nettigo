@@ -29,7 +29,8 @@ export function getAirQuality(hub, fields) {
   const box = hub.boxOf(fields?.device);
   const view = hub.view(fields?.device);
   const name = view?.name ?? hub.nameOf(box);
-  if (!view || box.reachable === false) {
+  // The last reading failed: its values are no longer current.
+  if (!view || box.reachable !== true || box.failures > 0) {
     throw new ActionFailure(render(ERRORS, 'noAnswer', { name }));
   }
   const caqi = view.values[MEASURES.CAQI];

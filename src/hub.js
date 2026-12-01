@@ -295,6 +295,13 @@ export class Hub {
       answered.add(mac);
       await this.adopt(hosts[index], client, mac, data);
     }
+    // A known box that does not answer the first scan after a start is
+    // unreachable now, not "unknown" until three readings have failed.
+    for (const box of this.boxes.values()) {
+      if (box.reachable === null && !answered.has(box.mac)) {
+        await this.reachabilityChanged(box, false);
+      }
+    }
     if (auth.length > 0) {
       this.issues.fail('auth', `${auth.join(', ')}: user name and password refused or missing`);
     } else {
@@ -421,7 +428,11 @@ export class Hub {
         logger.debug('Gladys unreachable: reading skipped');
         return;
       }
-      const boxes = this.createdBoxes();
+      // The created boxes, and those that have measured nothing yet: they get
+      // their features (and appear in the Discover tab) at their first measurement.
+      const boxes = [...this.boxes.values()].filter(
+        (box) => box.keys.length === 0 || this.createdDevice(box),
+      );
       await mapLimit(boxes, this.timings.concurrency, (box) => this.pollBox(box, { force }));
       logger.debug(`Reading cycle: ${boxes.length} sensor(s)`);
       this.issues.ok('cycle', 'Reading cycles work again');
@@ -700,7 +711,7 @@ export class Hub {
         render(REPORTS, 'ignored', { list: this.config.invalidHosts.slice(0, 3).join(', ') }),
       );
     }
-    const reachable = boxes.filter((box) => box.reachable !== false).length;
+    const reachable = boxes.filter((box) => box.reachable === true).length;
     if (boxes.length === 0 || reachable === 0) {
       throw new ActionFailure(join(render(ERRORS, 'none'), ...extras));
     }
@@ -710,7 +721,7 @@ export class Hub {
         `${boxes
           .slice(0, 8)
           .map((box) => {
-            const state = box.reachable === false ? `, ${REPORTS[language].unreachable}` : '';
+            const state = box.reachable === true ? '' : `, ${REPORTS[language].unreachable}`;
             return `${this.nameOf(box)} (${box.host}${state})`;
           })
           .join(', ')}.`,

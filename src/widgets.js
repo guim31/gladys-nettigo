@@ -55,7 +55,7 @@ export const TEXT = {
   pm25: { en: 'PM2.5', fr: 'PM2,5', de: 'PM2,5', es: 'PM2,5' },
   pm10: { en: 'PM10', fr: 'PM10', de: 'PM10', es: 'PM10' },
   temperature: { en: 'Temperature', fr: 'Température', de: 'Temperatur', es: 'Temperatura' },
-  humidity: { en: 'Humidity', fr: 'Humidité', de: 'Feuchtigkeit', es: 'Humedad' },
+  humidity: { en: 'Humidity', fr: 'Humidité', de: 'Luftfeuchtigkeit', es: 'Humedad' },
 };
 
 export const LEVEL_COLORS = {

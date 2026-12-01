@@ -217,7 +217,8 @@ test('a box read right after a boot keeps its features, and offers new ones late
   const w = await world(t, { monitors: { '192.0.2.20': nam } });
   assert.equal(w.fake.discoveredDevices.length, 0, 'nothing measured yet');
   nam.data = fixture('home-sds011-bme280-sht3x.json');
-  await w.fake.scanRequest();
+  // The next reading cycle, not a new search, brings it to the Discover tab.
+  await cycle(w);
   const device = await create(w, '192.0.2.20');
   nam.data = fixture('after-boot.json');
   await cycle(w);
@@ -225,9 +226,11 @@ test('a box read right after a boot keeps its features, and offers new ones late
   // A CO₂ sensor soldered on later: the MAC is checked, then a new feature.
   nam.data = fixture('home-sds011-bme280-sht3x.json');
   nam.set('conc_co2_ppm', '612');
+  const configReads = () => nam.requests.filter((request) => request.path === '/config').length;
+  const before = configReads();
   await cycle(w);
+  assert.equal(configReads(), before + 1, 'the MAC is checked');
   assert.ok(keysOf(w.fake.discoveredDevices[0]).includes(MEASURES.MHZ14A_CO2));
-  assert.ok(nam.requests.filter((request) => request.path === '/config').length >= 3);
 });
 
 test('a restart knows the boxes from /data, even when they are off', async (t) => {
@@ -236,6 +239,16 @@ test('a restart knows the boxes from /data, even when they are off', async (t) =
   const monitors = {};
   const w = await world(t, { monitors, dataDir: first.dataDir });
   assert.equal(w.fake.discoveredDevices.length, 4);
+});
+
+test('a restart with every box off: not answering at once, the search fails in red', async (t) => {
+  const first = await createWorld();
+  await first.app.stop();
+  const w = await world(t, { monitors: {}, dataDir: first.dataDir });
+  assert.deepEqual(w.fake.connectionStatus.message, CONNECTION_TEXT.noAnswer);
+  const ack = await w.fake.action('search', {});
+  assert.equal(ack.success, false);
+  assert.match(ack.error.fr, /^Aucun Nettigo Air Monitor trouvé/);
 });
 
 test('a device whose /data entry is lost is rebuilt from its parameters', async (t) => {
