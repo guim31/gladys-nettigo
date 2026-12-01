@@ -82,6 +82,9 @@ The tests never touch the network. The architecture and the rules of the project
   (Apache-2.0): the reading of `/data.json` and `/config`, the mDNS marks, and three answers of
   their tests reused as fixtures (`test/fixtures/nam`).
 - [`aqipy`](https://github.com/atmotube/aqipy) (Atmotube): the CAQI computation.
+- The cover shows the official Nettigo Air Monitor logo, as published in the Home Assistant
+  [brands](https://github.com/home-assistant/brands/tree/master/core_integrations/nam)
+  repository; it belongs to Nettigo.
 - Built from the official
   [JavaScript template](https://github.com/GladysAssistant/integration-template-js) and SDK
   [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js).
