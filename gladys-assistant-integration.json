@@ -1,177 +1,557 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Nettigo Air Monitor",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Nettigo Air Monitor (NAM) air quality sensors on the local network: PM, CO₂, climate.",
+    "fr": "Capteurs de qualité de l'air Nettigo Air Monitor (NAM) en réseau local : particules, CO₂, climat.",
+    "de": "Nettigo Air Monitor (NAM) Luftqualitätssensoren im lokalen Netzwerk: Feinstaub, CO₂, Klima.",
+    "es": "Sensores de calidad del aire Nettigo Air Monitor (NAM) en la red local: partículas, CO₂, clima."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/guim31/gladys-nettigo:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-nettigo/main/cover.png",
+  "categories": ["environment"],
+  "transports": ["local"],
+  "network_discovery": [
+    {
+      "type": "mdns",
+      "service": "_http._tcp"
+    }
+  ],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Finding your sensors",
+        "fr": "Trouver vos capteurs",
+        "de": "Deine Sensoren finden",
+        "es": "Encontrar sus sensores"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Nettigo Air Monitor boxes (NAMF firmware) on the same network as Gladys are found automatically (mDNS): open the Discover tab. If one is missing, enter its IP address below.",
+        "fr": "Les boîtiers Nettigo Air Monitor (firmware NAMF) du même réseau que Gladys sont trouvés automatiquement (mDNS) : ouvrez l'onglet Découverte. S'il en manque un, saisissez son adresse IP ci-dessous.",
+        "de": "Nettigo-Air-Monitor-Geräte (Firmware NAMF) im selben Netzwerk wie Gladys werden automatisch gefunden (mDNS): Öffne den Tab „Entdecken“. Fehlt eines, gib unten seine IP-Adresse ein.",
+        "es": "Los equipos Nettigo Air Monitor (firmware NAMF) de la misma red que Gladys se encuentran automáticamente (mDNS): abra la pestaña Descubrir. Si falta alguno, introduzca su dirección IP a continuación."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/guim31/gladys-nettigo/blob/main/docs/en.md",
+          "label": {
+            "en": "Setup guide",
+            "fr": "Guide d'installation",
+            "de": "Installationsanleitung",
+            "es": "Guía de instalación"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "hosts",
+      "type": "string",
+      "label": {
+        "en": "Sensor IP addresses",
+        "fr": "Adresses IP des capteurs",
+        "de": "IP-Adressen der Sensoren",
+        "es": "Direcciones IP de los sensores"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "Optional, separated by commas. Only needed for the sensors automatic discovery does not find.",
+        "fr": "Facultatif, séparées par des virgules. Seulement pour les capteurs que la découverte automatique ne trouve pas.",
+        "de": "Optional, durch Kommas getrennt. Nur für Sensoren nötig, die die automatische Erkennung nicht findet.",
+        "es": "Opcional, separadas por comas. Solo para los sensores que el descubrimiento automático no encuentra."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "placeholder": {
+        "en": "e.g. 192.168.1.60, 192.168.1.61",
+        "fr": "ex. 192.168.1.60, 192.168.1.61",
+        "de": "z. B. 192.168.1.60, 192.168.1.61",
+        "es": "p. ej. 192.168.1.60, 192.168.1.61"
+      },
       "required": false,
-      "default": "celsius",
+      "default": ""
+    },
+    {
+      "key": "username",
+      "type": "string",
+      "label": {
+        "en": "User name",
+        "fr": "Nom d'utilisateur",
+        "de": "Benutzername",
+        "es": "Nombre de usuario"
+      },
+      "description": {
+        "en": "Only if the web interface of the sensors is protected by a password (Basic authentication). The same for every sensor.",
+        "fr": "Seulement si l'interface web des capteurs est protégée par un mot de passe (authentification Basic). Le même pour tous les capteurs.",
+        "de": "Nur wenn die Weboberfläche der Sensoren mit einem Passwort geschützt ist (Basic-Authentifizierung). Gleich für alle Sensoren.",
+        "es": "Solo si la interfaz web de los sensores está protegida por contraseña (autenticación Basic). El mismo para todos los sensores."
+      },
+      "required": false,
+      "default": ""
+    },
+    {
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
+      },
+      "description": {
+        "en": "The password of the web interface, if one is set.",
+        "fr": "Le mot de passe de l'interface web, s'il y en a un.",
+        "de": "Das Passwort der Weboberfläche, falls eines gesetzt ist.",
+        "es": "La contraseña de la interfaz web, si hay una."
+      },
+      "required": false
+    },
+    {
+      "key": "refresh_interval",
+      "type": "select",
+      "label": {
+        "en": "Refresh interval",
+        "fr": "Fréquence de lecture",
+        "de": "Aktualisierungsintervall",
+        "es": "Intervalo de lectura"
+      },
+      "description": {
+        "en": "How often each sensor is read. A NAM measures every 145 seconds by default: reading faster only repeats the same values.",
+        "fr": "Fréquence de lecture de chaque capteur. Un NAM mesure toutes les 145 secondes par défaut : lire plus souvent ne fait que répéter les mêmes valeurs.",
+        "de": "Wie oft jeder Sensor gelesen wird. Ein NAM misst standardmäßig alle 145 Sekunden: Häufiger lesen wiederholt nur dieselben Werte.",
+        "es": "Frecuencia de lectura de cada sensor. Un NAM mide cada 145 segundos por defecto: leer más a menudo solo repite los mismos valores."
+      },
+      "required": false,
+      "default": "120",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "60",
+          "label": {
+            "en": "1 minute",
+            "fr": "1 minute",
+            "de": "1 Minute",
+            "es": "1 minuto"
+          }
+        },
+        {
+          "value": "120",
+          "label": {
+            "en": "2 minutes",
+            "fr": "2 minutes",
+            "de": "2 Minuten",
+            "es": "2 minutos"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        },
+        {
+          "value": "600",
+          "label": {
+            "en": "10 minutes",
+            "fr": "10 minutes",
+            "de": "10 Minuten",
+            "es": "10 minutos"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the names",
+        "fr": "Langue des noms",
+        "de": "Sprache der Namen",
+        "es": "Idioma de los nombres"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Language of the feature names given to new devices and of the texts sent to the scenes.",
+        "fr": "Langue des noms de fonctionnalités donnés aux nouveaux appareils et des textes envoyés aux scènes.",
+        "de": "Sprache der Funktionsnamen neuer Geräte und der Texte, die an die Szenen gesendet werden.",
+        "es": "Idioma de los nombres de las funciones de los nuevos dispositivos y de los textos enviados a las escenas."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "search",
+      "label": {
+        "en": "Search for sensors",
+        "fr": "Rechercher les capteurs",
+        "de": "Sensoren suchen",
+        "es": "Buscar sensores"
+      },
+      "description": {
+        "en": "Looks for Nettigo Air Monitor sensors again and lists the ones found.",
+        "fr": "Recherche à nouveau les capteurs Nettigo Air Monitor et liste ceux trouvés.",
+        "de": "Sucht erneut nach Nettigo-Air-Monitor-Sensoren und listet die gefundenen auf.",
+        "es": "Busca de nuevo los sensores Nettigo Air Monitor e indica los encontrados."
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "air_quality_changed",
+      "label": {
+        "en": "Air quality changed (NAM)",
+        "fr": "Qualité de l'air changée (NAM)",
+        "de": "Luftqualität geändert (NAM)",
+        "es": "Calidad del aire cambiada (NAM)"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The CAQI index of a sensor reached another level, confirmed by two readings in a row.",
+        "fr": "L'indice CAQI d'un capteur a atteint un autre niveau, confirmé par deux lectures de suite.",
+        "de": "Der CAQI-Index eines Sensors hat eine andere Stufe erreicht, bestätigt durch zwei Messungen in Folge.",
+        "es": "El índice CAQI de un sensor ha alcanzado otro nivel, confirmado por dos lecturas seguidas."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Sensor",
+            "fr": "Capteur",
+            "de": "Sensor",
+            "es": "Sensor"
+          }
         },
         {
-          "key": "target",
+          "key": "level",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "New level",
+            "fr": "Nouveau niveau",
+            "de": "Neue Stufe",
+            "es": "Nuevo nivel"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "very_low",
+              "label": {
+                "en": "Very good",
+                "fr": "Très bonne",
+                "de": "Sehr gut",
+                "es": "Muy buena"
+              }
+            },
+            {
+              "value": "low",
+              "label": {
+                "en": "Good",
+                "fr": "Bonne",
+                "de": "Gut",
+                "es": "Buena"
+              }
+            },
+            {
+              "value": "medium",
+              "label": {
+                "en": "Medium",
+                "fr": "Moyenne",
+                "de": "Mittel",
+                "es": "Media"
+              }
+            },
+            {
+              "value": "high",
+              "label": {
+                "en": "Poor",
+                "fr": "Mauvaise",
+                "de": "Schlecht",
+                "es": "Mala"
+              }
+            },
+            {
+              "value": "very_high",
+              "label": {
+                "en": "Very poor",
+                "fr": "Très mauvaise",
+                "de": "Sehr schlecht",
+                "es": "Muy mala"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Sensor name",
+            "fr": "Nom du capteur",
+            "de": "Name des Sensors",
+            "es": "Nombre del sensor"
+          }
+        },
+        {
+          "key": "level_label",
+          "type": "string",
+          "label": {
+            "en": "Level",
+            "fr": "Niveau",
+            "de": "Stufe",
+            "es": "Nivel"
+          }
+        },
+        {
+          "key": "caqi",
+          "type": "number",
+          "label": {
+            "en": "CAQI index",
+            "fr": "Indice CAQI",
+            "de": "CAQI-Index",
+            "es": "Índice CAQI"
+          }
+        },
+        {
+          "key": "previous_level",
+          "type": "string",
+          "label": {
+            "en": "Previous level (key)",
+            "fr": "Niveau précédent (clé)",
+            "de": "Vorherige Stufe (Schlüssel)",
+            "es": "Nivel anterior (clave)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "sensor_unreachable",
+      "label": {
+        "en": "NAM sensor not answering",
+        "fr": "Capteur NAM muet",
+        "de": "NAM-Sensor antwortet nicht",
+        "es": "Sensor NAM sin respuesta"
+      },
+      "description": {
+        "en": "A sensor stopped answering on the network (three readings in a row): unplugged, out of Wi-Fi range or moved to another address. Its last values stay in Gladys.",
+        "fr": "Un capteur ne répond plus sur le réseau (trois lectures de suite) : débranché, hors de portée du Wi-Fi ou passé à une autre adresse. Ses dernières valeurs restent dans Gladys.",
+        "de": "Ein Sensor antwortet nicht mehr im Netzwerk (drei Messungen hintereinander): ausgesteckt, außer WLAN-Reichweite oder an einer anderen Adresse. Seine letzten Werte bleiben in Gladys.",
+        "es": "Un sensor ha dejado de responder en la red (tres lecturas seguidas): desenchufado, fuera del alcance del Wi-Fi o con otra dirección. Sus últimos valores permanecen en Gladys."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Sensor",
+            "fr": "Capteur",
+            "de": "Sensor",
+            "es": "Sensor"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Sensor name",
+            "fr": "Nom du capteur",
+            "de": "Name des Sensors",
+            "es": "Nombre del sensor"
+          }
+        },
+        {
+          "key": "address",
+          "type": "string",
+          "label": {
+            "en": "IP address",
+            "fr": "Adresse IP",
+            "de": "IP-Adresse",
+            "es": "Dirección IP"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "get_air_quality",
+      "label": {
+        "en": "Get the air quality (NAM)",
+        "fr": "Obtenir la qualité de l'air (NAM)",
+        "de": "Luftqualität abrufen (NAM)",
+        "es": "Obtener la calidad del aire (NAM)"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "CAQI, level and dust of a sensor, with a sentence ready for a notification.",
+        "fr": "Indice CAQI, niveau et particules d'un capteur, avec une phrase prête pour une notification.",
+        "de": "CAQI, Stufe und Feinstaub eines Sensors, mit einem fertigen Satz für eine Benachrichtigung.",
+        "es": "CAQI, nivel y partículas de un sensor, con una frase lista para una notificación."
+      },
+      "timeout_seconds": 10,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Sensor",
+            "fr": "Capteur",
+            "de": "Sensor",
+            "es": "Sensor"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Summary",
+            "fr": "Résumé",
+            "de": "Zusammenfassung",
+            "es": "Resumen"
+          }
+        },
+        {
+          "key": "level_label",
+          "type": "string",
+          "label": {
+            "en": "Level",
+            "fr": "Niveau",
+            "de": "Stufe",
+            "es": "Nivel"
+          }
+        },
+        {
+          "key": "level",
+          "type": "string",
+          "label": {
+            "en": "Level (key)",
+            "fr": "Niveau (clé)",
+            "de": "Stufe (Schlüssel)",
+            "es": "Nivel (clave)"
+          }
+        },
+        {
+          "key": "caqi",
+          "type": "number",
+          "label": {
+            "en": "CAQI index",
+            "fr": "Indice CAQI",
+            "de": "CAQI-Index",
+            "es": "Índice CAQI"
+          }
+        },
+        {
+          "key": "pm25",
+          "type": "number",
+          "label": {
+            "en": "PM2.5 (µg/m³)",
+            "fr": "PM2,5 (µg/m³)",
+            "de": "PM2,5 (µg/m³)",
+            "es": "PM2,5 (µg/m³)"
+          }
+        },
+        {
+          "key": "pm10",
+          "type": "number",
+          "label": {
+            "en": "PM10 (µg/m³)",
+            "fr": "PM10 (µg/m³)",
+            "de": "PM10 (µg/m³)",
+            "es": "PM10 (µg/m³)"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "air_quality",
+      "label": {
+        "en": "Air quality (NAM)",
+        "fr": "Qualité de l'air (NAM)",
+        "de": "Luftqualität (NAM)",
+        "es": "Calidad del aire (NAM)"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Dust, climate and CO₂ of a sensor, with its CAQI level in colour.",
+        "fr": "Particules, climat et CO₂ d'un capteur, avec son niveau CAQI en couleur.",
+        "de": "Feinstaub, Klima und CO₂ eines Sensors, mit seiner CAQI-Stufe in Farbe.",
+        "es": "Partículas, clima y CO₂ de un sensor, con su nivel CAQI en color."
+      },
+      "icon": "wind",
+      "settings": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Sensor",
+            "fr": "Capteur",
+            "de": "Sensor",
+            "es": "Sensor"
+          },
+          "required": true
+        },
+        {
+          "key": "show_climate",
+          "type": "boolean",
+          "label": {
+            "en": "Show temperature and humidity",
+            "fr": "Afficher température et humidité",
+            "de": "Temperatur und Feuchte anzeigen",
+            "es": "Mostrar temperatura y humedad"
+          },
+          "default": true
+        }
+      ]
     }
   ]
 }

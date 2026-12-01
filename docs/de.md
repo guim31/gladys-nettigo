@@ -1,0 +1,184 @@
+# Nettigo Air Monitor
+
+Diese Integration bringt die Luftqualitätssensoren **Nettigo Air Monitor** (NAM) in Gladys. Die
+Integration liest sie in deinem lokalen Netzwerk aus, über die Seite `/data.json` ihrer Firmware: kein Konto,
+keine Cloud, kein API-Schlüssel.
+
+> **Ohne die Hardware entwickelt: Rückmeldungen willkommen.** Die Integration wurde nach dem
+> Verhalten der NAM-Firmware geschrieben, so wie die Python-Bibliothek `nettigo-air-monitor` von
+> Home Assistant sie liest, und gegen einen getreuen Test-Sensor und die echten Antworten aus dieser
+> Bibliothek getestet. Die Integration wurde noch nicht an einem echten NAM ausprobiert: Sag uns im
+> Gladys-Forum, was funktioniert und was nicht.
+
+Diese Integration steht in keiner Verbindung zu Nettigo.
+
+## Was du bekommst
+
+- **Ein Gerät pro Sensorbox**, automatisch in deinem Netzwerk gefunden (mDNS) oder über seine
+  IP-Adresse hinzugefügt. Es wird an seiner MAC-Adresse erkannt: Eine neue IP-Adresse (DHCP) ändert
+  nichts.
+- Die Messwerte **der Sensoren, die deine Box hat**, und nur diese: **PM1, PM2,5, PM10** (SDS011,
+  Plantower PMS, Sensirion SPS30), **Temperatur, Luftfeuchtigkeit, Luftdruck** (BME280, BMP280,
+  BMP180, SHT3x, HECA, DHT22, DS18B20), **CO₂** (MH-Z14A), **Helligkeit** (BH1750) und das
+  **WLAN-Signal**. Jede Funktion nennt ihren Sensor („PM2,5 (SDS011)“, „Temperatur (SHT3x)“): Eine
+  Box hat oft zwei Temperatursensoren, innen und außen am Gehäuse.
+- Den **europäischen Luftqualitätsindex CAQI** (0 bis 100), aus den Feinstaubwerten berechnet.
+- Ein **Dashboard-Widget „Luftqualität (NAM)“**: die Live-Werte und die CAQI-Stufe in Farbe.
+- Zwei **Szenen-Auslöser** (die Luftqualität hat die Stufe gewechselt, ein Sensor antwortet nicht
+  mehr) und eine **Szenen-Aktion**, die die Luftqualität als fertigen Satz für eine
+  Benachrichtigung liefert.
+
+Nur lesend: Es wird nie etwas auf den Sensor geschrieben.
+
+## Voraussetzungen
+
+- Gladys Assistant **5.1.0** oder neuer.
+- Ein Nettigo Air Monitor mit der Firmware **NAMF** im selben Netzwerk wie Gladys. Eine feste
+  IP-Adresse (DHCP-Reservierung im Router) ist empfehlenswert, falls die automatische Erkennung in
+  deinem Netzwerk nicht funktioniert.
+- Falls die Weboberfläche des Sensors mit einem Passwort geschützt ist: sein Benutzername und
+  Passwort.
+
+Eine **airRohr**-Box (Sensor.Community-Firmware) antwortet genauso und kann über ihre IP-Adresse
+hinzugefügt werden, aber die
+[Sensor.Community-Integration](https://github.com/guim31/gladys-sensor-community) ist für sie
+gemacht (und für die öffentlichen Sensoren der Sensor.Community-Karte).
+
+## Konfiguration
+
+### Einstellungen
+
+- **IP-Adressen der Sensoren**: optional, durch Kommas getrennt. Nur für Sensoren, die die
+  automatische Erkennung nicht findet. Du kannst die Adresse aus deinem Browser einfügen
+  (`http://192.168.1.60/`).
+- **Benutzername** und **Passwort**: nur wenn die Weboberfläche der Sensoren geschützt ist („Basic
+  authentication“ in den NAM-Einstellungen). Dasselbe Paar gilt für alle Sensoren.
+- **Aktualisierungsintervall**: 1, 2 (Standard), 5 oder 10 Minuten. Ein NAM misst standardmäßig
+  alle 145 Sekunden („Measuring interval“ seiner Weboberfläche): Häufiger lesen wiederholt nur
+  dieselben Werte.
+- **Sprache der Namen**: die Sprache der Funktionsnamen neuer Geräte und der Texte, die an die
+  Szenen gehen (standardmäßig Französisch).
+
+### Die Sensoren finden
+
+1. Installiere die Integration, fülle bei Bedarf die Einstellungen aus und speichere.
+2. Öffne den Tab **Entdecken**: Jeder gefundene Sensor wird dort aufgelistet. Klicke bei den
+   gewünschten auf **Hinzufügen**.
+3. Die Schaltfläche **Sensoren suchen** im Tab Konfiguration sucht erneut und sagt, was sie
+   gefunden hat: die antwortenden Sensoren, die, die ein Passwort verlangen, die ignorierten
+   Adressen.
+
+Der NAM kündigt seine Weboberfläche im Netzwerk an (mDNS, Name `NAM-…`), und Gladys sucht sie für
+die Integration. Blockiert dein Netzwerk diese Ankündigungen, gib die IP-Adressen ein.
+
+Ein Sensor, der noch nichts gemessen hat (direkt nach dem Start), wird nicht aufgelistet: Er
+erscheint nach seiner ersten Messung, etwa 2 Minuten später.
+
+### Passwortgeschützte Sensoren
+
+Der NAM zeigt seine MAC-Adresse auf seiner Konfigurationsseite, die das Passwort schützt. Ohne den
+richtigen Benutzernamen und das richtige Passwort wird der Sensor nicht hinzugefügt, und Gladys
+zeigt eine Meldung unter dem Namen der Integration. Gib sie in den Einstellungen ein: Die Sensoren
+werden sofort erneut gesucht.
+
+## Geräte
+
+| Funktion                  | Kategorie in Gladys            | Einheit |
+| ------------------------- | ------------------------------ | ------- |
+| Luftqualitätsindex (CAQI) | Luftqualität (AQI), 0 bis 100  | —       |
+| PM1 (SPS30, PMS)          | PM2,5-Sensor (als PM1 benannt) | µg/m³   |
+| PM2,5                     | PM2,5-Sensor                   | µg/m³   |
+| PM10                      | PM10-Sensor                    | µg/m³   |
+| CO₂ (MH-Z14A)             | CO₂-Sensor                     | ppm     |
+| Temperatur                | Temperatursensor               | °C      |
+| Luftfeuchtigkeit          | Feuchtigkeitssensor            | %       |
+| Luftdruck                 | Drucksensor                    | hPa     |
+| Helligkeit (BH1750)       | Lichtsensor                    | lux     |
+| WLAN-Signal               | Signalstärke                   | dBm     |
+
+Gladys hat keine Kategorie für PM1 oder PM4: PM1 nutzt die PM2,5-Kategorie mit eigenem Namen, und
+PM4 des SPS30 wird weggelassen.
+
+Ein später angelöteter Sensor erscheint bei der nächsten Messung: Gladys bietet dann im Tab
+„Entdecken“ **Aktualisieren** an. Die Geräteparameter zeigen die IP-Adresse, die MAC-Adresse und
+die Firmware-Version.
+
+### Der CAQI-Index
+
+Der **CAQI** (Common Air Quality Index) ist der europäische Index des Projekts CITEAIR, den auch Home
+Assistant für den NAM berechnet. Jeder Feinstaubsensor liefert einen Index aus seinem PM2,5 und
+PM10, das Gerät zeigt den schlechtesten:
+
+| CAQI    | Stufe         |
+| ------- | ------------- |
+| 0 – 24  | Sehr gut      |
+| 25 – 49 | Gut           |
+| 50 – 74 | Mittel        |
+| 75 – 99 | Schlecht      |
+| 100     | Sehr schlecht |
+
+Der offizielle Index nutzt Stundenmittel; der NAM mittelt über sein Messintervall. Nimm ihn als
+Lesehilfe, nicht als offizielle Luftqualität deiner Stadt.
+
+## Dashboard-Widget
+
+Füge das Widget **Luftqualität (NAM)** zu einem Dashboard hinzu und wähle einen Sensor. Es zeigt:
+
+- PM2,5 und PM10 des besten Feinstaubsensors der Box (SPS30, dann PMS, dann SDS011) sowie
+  Temperatur und Luftfeuchtigkeit seines besten Klimasensors, live;
+- die CAQI-Stufe, in Grün, Orange oder Rot;
+- das CO₂, wenn die Box einen MH-Z14A hat: grün bis 800 ppm, orange bis 1000 ppm, rot darüber;
+- einen Hinweis, wenn der Sensor nicht antwortet.
+
+Die Einstellung **Temperatur und Feuchte anzeigen** blendet die Klima-Kacheln aus.
+
+## Szenen-Auslöser
+
+- **Luftqualität geändert (NAM)**: Der CAQI eines Sensors hat eine andere Stufe erreicht,
+  bestätigt durch zwei Messungen in Folge (ein Wert an der Grenze zweier Stufen löst ihn nicht bei
+  jedem Zyklus aus). Filter: der Sensor, die neuen Stufen. Variablen: Name des Sensors, Stufe (als
+  Wort), CAQI, vorherige Stufe.
+- **NAM-Sensor antwortet nicht**: Ein Sensor hat drei Messungen in Folge nicht geantwortet.
+  Variablen: Name des Sensors, IP-Adresse.
+
+Für einen Schwellenwert auf einem einzelnen Wert (PM2,5 über 50 µg/m³) nutze die Funktion des
+Geräts in einer normalen Szenen-Bedingung.
+
+## Szenen-Aktion
+
+**Luftqualität abrufen (NAM)** liest die letzten Werte eines Sensors und gibt den folgenden
+Aktionen: den CAQI, die Stufe (Schlüssel und Wort), PM2,5 und PM10 und einen fertigen Satz wie
+„Luftqualität gut (CAQI 32) · PM2,5 8 µg/m³ · PM10 15 µg/m³“. Die Aktion schlägt fehl, wenn der Sensor
+nicht antwortet oder keinen Feinstaubsensor hat.
+
+## Szenen-Beispiele
+
+- **Lüften**: Auslöser „Luftqualität geändert (NAM)“ am Außensensor, Stufen „Sehr gut“ und „Gut“ →
+  eine Nachricht senden „Die Luft draußen ist wieder sauber“.
+- **Morgenbericht**: um 7:30 Uhr „Luftqualität abrufen (NAM)“ → die Zusammenfassung als Nachricht
+  senden.
+- **Sensor ausgefallen**: Auslöser „NAM-Sensor antwortet nicht“ → eine Nachricht mit dem Namen des
+  Sensors senden.
+
+## Fehlerbehebung
+
+- **Kein Sensor gefunden**: Prüfe, ob der Sensor in einem Browser antwortet
+  (`http://<seine Adresse>/`), von einem Computer im selben Netzwerk wie Gladys, und gib dann seine
+  IP-Adresse in den Einstellungen ein.
+- **„Verlangt Benutzername und Passwort“**: Gib die der Weboberfläche des Sensors ein.
+- **Die Werte ändern sich nicht**: Der NAM misst standardmäßig alle 145 Sekunden; prüfe sein
+  „Measuring interval“. Ein Sensor, der nichts mehr liest (abgesteckt, defekt), steht nicht mehr in
+  `/data.json`: Seine Funktion behält ihren letzten Wert.
+- **Eine Funktion fehlt**: Die Funktion erscheint, sobald der Sensor sie gemessen hat; klicke im Tab
+  „Entdecken“ auf **Aktualisieren**.
+- Die Protokolle der Integration (Integrationen → Nettigo Air Monitor → Protokolle) sagen, welcher
+  Sensor nicht antwortet und warum.
+
+## Grenzen
+
+- Nur lesend: Die Integration ändert keine Einstellungen des Sensors und startet ihn weder neu noch
+  aktualisiert sie ihn.
+- PM4 (SPS30), die GPS-Position und die Anzahl der Samples werden nicht veröffentlicht.
+- Günstige Feinstaubsensoren messen bei feuchter Luft zu hoch: Die Werte und der CAQI sind
+  Anhaltspunkte.
+- Derselbe Benutzername und dasselbe Passwort für alle Sensoren.

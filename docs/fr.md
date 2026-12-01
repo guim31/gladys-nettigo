@@ -1,67 +1,189 @@
-# Template de démonstration
+# Nettigo Air Monitor
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Cette intégration amène les capteurs de qualité de l'air **Nettigo Air Monitor** (NAM) dans Gladys.
+Elle les lit sur votre réseau local, depuis la page `/data.json` de leur firmware : ni compte, ni
+cloud, ni clé d'API.
+
+> **Développée sans le matériel : vos retours sont les bienvenus.** L'intégration a été écrite
+> d'après le comportement du firmware NAM, tel que le lit la bibliothèque Python
+> `nettigo-air-monitor` de Home Assistant, et testée contre un faux capteur fidèle et les vraies
+> réponses enregistrées par cette bibliothèque. Elle n'a pas encore été essayée sur un vrai NAM :
+> dites-nous sur le forum Gladys ce qui marche et ce qui ne marche pas.
+
+Cette intégration n'est pas affiliée à Nettigo.
 
 ## Ce que vous obtenez
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+- **Un appareil par boîtier**, trouvé automatiquement sur votre réseau (mDNS), ou ajouté par son
+  adresse IP. Il est identifié par son adresse MAC : une nouvelle adresse IP (DHCP) ne change rien.
+- Les mesures **des capteurs que votre boîtier possède**, et seulement celles-là : **PM1, PM2,5,
+  PM10** (SDS011, Plantower PMS, Sensirion SPS30), **température, humidité, pression** (BME280,
+  BMP280, BMP180, SHT3x, HECA, DHT22, DS18B20), **CO₂** (MH-Z14A), **luminosité** (BH1750) et le
+  **signal Wi-Fi**. Chaque fonctionnalité nomme son capteur (« PM2,5 (SDS011) », « Température
+  (SHT3x) ») : un boîtier a souvent deux capteurs de température, dans et hors du boîtier.
+- L'**indice européen de qualité de l'air CAQI** (0 à 100), calculé à partir des mesures de
+  particules.
+- Un **widget de tableau de bord « Qualité de l'air (NAM) »** : les mesures en direct et le niveau
+  CAQI en couleur.
+- Deux **déclencheurs de scène** (la qualité de l'air a changé de niveau, un capteur ne répond plus)
+  et une **action de scène** qui donne la qualité de l'air en une phrase prête pour une notification.
+
+Lecture seule : rien n'est jamais écrit sur le capteur.
+
+## Prérequis
+
+- Gladys Assistant **5.1.0** ou plus récent.
+- Un Nettigo Air Monitor avec le firmware **NAMF**, sur le même réseau que Gladys. Une adresse IP
+  fixe (réservation DHCP dans votre box) est conseillée si la découverte automatique ne marche pas
+  sur votre réseau.
+- Si l'interface web du capteur est protégée par un mot de passe, son nom d'utilisateur et son mot
+  de passe.
+
+Un boîtier **airRohr** (firmware Sensor.Community) répond de la même façon et peut être ajouté par
+son adresse IP, mais
+l'[intégration Sensor.Community](https://github.com/guim31/gladys-sensor-community) est faite pour
+lui (et pour les capteurs publics de la carte Sensor.Community).
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+### Réglages
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+- **Adresses IP des capteurs** : facultatif, séparées par des virgules. Seulement pour les capteurs
+  que la découverte automatique ne trouve pas. Vous pouvez coller l'adresse depuis votre navigateur
+  (`http://192.168.1.60/`).
+- **Nom d'utilisateur** et **Mot de passe** : seulement si l'interface web des capteurs est
+  protégée (« Basic authentication » dans les réglages du NAM). Le même couple sert pour tous les
+  capteurs.
+- **Fréquence de lecture** : 1, 2 (par défaut), 5 ou 10 minutes. Un NAM mesure toutes les 145
+  secondes par défaut (« Measuring interval » de son interface web) : lire plus souvent ne fait que
+  répéter les mêmes valeurs.
+- **Langue des noms** : la langue des noms de fonctionnalités donnés aux nouveaux appareils, et des
+  textes envoyés aux scènes (français par défaut).
 
-## Actions
+### Trouver les capteurs
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+1. Installez l'intégration, remplissez les réglages si besoin, et enregistrez.
+2. Ouvrez l'onglet **Découverte** : chaque capteur trouvé y est listé. Cliquez sur **Ajouter** pour
+   ceux que vous voulez.
+3. Le bouton **Rechercher les capteurs** de l'onglet Configuration relance la recherche et dit ce
+   qu'elle a trouvé : les capteurs qui répondent, ceux qui demandent un mot de passe, les adresses
+   ignorées.
 
-## Scènes
+Le NAM annonce son interface web sur le réseau (mDNS, nom `NAM-…`), et Gladys la cherche pour le
+compte de l'intégration. Si votre réseau bloque ces annonces, saisissez les adresses IP.
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+Un capteur qui n'a encore rien mesuré (juste après son démarrage) n'est pas listé : il l'est après
+sa première mesure, environ 2 minutes plus tard.
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+### Capteurs protégés par un mot de passe
 
-## Tableau de bord
+Le NAM affiche son adresse MAC sur sa page de configuration, que le mot de passe protège. Sans le
+bon nom d'utilisateur et le bon mot de passe, le capteur n'est pas ajouté, et Gladys affiche un
+message sous le nom de l'intégration. Saisissez-les dans les réglages : les capteurs sont
+recherchés à nouveau aussitôt.
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+## Appareils
+
+| Fonctionnalité                    | Catégorie dans Gladys           | Unité |
+| --------------------------------- | ------------------------------- | ----- |
+| Indice de qualité de l'air (CAQI) | Qualité de l'air (AQI), 0 à 100 | —     |
+| PM1 (SPS30, PMS)                  | Capteur PM2,5 (nommé PM1)       | µg/m³ |
+| PM2,5                             | Capteur PM2,5                   | µg/m³ |
+| PM10                              | Capteur PM10                    | µg/m³ |
+| CO₂ (MH-Z14A)                     | Capteur de CO₂                  | ppm   |
+| Température                       | Capteur de température          | °C    |
+| Humidité                          | Capteur d'humidité              | %     |
+| Pression                          | Capteur de pression             | hPa   |
+| Luminosité (BH1750)               | Capteur de luminosité           | lux   |
+| Signal Wi-Fi                      | Intensité du signal             | dBm   |
+
+Gladys n'a ni catégorie PM1 ni PM4 : le PM1 utilise la catégorie PM2,5 avec son propre nom, et le
+PM4 du SPS30 est laissé de côté.
+
+Un capteur soudé plus tard apparaît à la lecture suivante : Gladys propose alors **Mettre à jour**
+dans l'onglet Découverte. Les paramètres de l'appareil montrent l'adresse IP, l'adresse MAC et la
+version du firmware.
+
+### L'indice CAQI
+
+Le **CAQI** (Common Air Quality Index) est l'indice européen du projet CITEAIR, celui que Home
+Assistant calcule aussi pour le NAM. Chaque capteur de particules donne un indice à partir de son
+PM2,5 et de son PM10, l'appareil montre le pire :
+
+| CAQI    | Niveau        |
+| ------- | ------------- |
+| 0 – 24  | Très bonne    |
+| 25 – 49 | Bonne         |
+| 50 – 74 | Moyenne       |
+| 75 – 99 | Mauvaise      |
+| 100     | Très mauvaise |
+
+L'indice officiel utilise des moyennes horaires ; le NAM fait la moyenne sur son intervalle de
+mesure. Prenez-le comme une aide à la lecture, pas comme la qualité de l'air officielle de votre
+ville.
+
+## Widget de tableau de bord
+
+Ajoutez le widget **Qualité de l'air (NAM)** à un tableau de bord et choisissez un capteur. Il
+montre :
+
+- le PM2,5 et le PM10 du meilleur capteur de particules du boîtier (SPS30, puis PMS, puis SDS011),
+  et la température et l'humidité de son meilleur capteur de climat, en direct ;
+- le niveau CAQI, en vert, orange ou rouge ;
+- le CO₂, quand le boîtier a un MH-Z14A : vert jusqu'à 800 ppm, orange jusqu'à 1000 ppm, rouge
+  au-delà ;
+- une note quand le capteur ne répond pas.
+
+Le réglage **Afficher température et humidité** masque les tuiles de climat.
+
+## Déclencheurs de scène
+
+- **Qualité de l'air changée (NAM)** : le CAQI d'un capteur a atteint un autre niveau, confirmé par
+  deux lectures de suite (une mesure à la limite de deux niveaux ne le déclenche pas à chaque
+  cycle). Filtres : le capteur, les nouveaux niveaux. Variables : nom du capteur, niveau (en
+  toutes lettres), CAQI, niveau précédent.
+- **Capteur NAM muet** : un capteur n'a pas répondu trois lectures de suite. Variables : nom du
+  capteur, adresse IP.
+
+Pour un seuil sur une seule valeur (PM2,5 au-dessus de 50 µg/m³), utilisez la fonctionnalité de
+l'appareil dans une condition de scène classique.
+
+## Action de scène
+
+**Obtenir la qualité de l'air (NAM)** lit les dernières valeurs d'un capteur et donne aux actions
+suivantes : le CAQI, le niveau (clé et en toutes lettres), le PM2,5 et le PM10, et une phrase toute
+faite comme « Qualité de l'air bonne (CAQI 32) · PM2,5 8 µg/m³ · PM10 15 µg/m³ ». Elle échoue
+quand le capteur ne répond pas ou n'a pas de capteur de particules.
+
+## Exemples de scènes
+
+- **Aérer la maison** : déclencheur « Qualité de l'air changée (NAM) » sur le capteur extérieur,
+  niveaux « Très bonne » et « Bonne » → envoyer un message « L'air dehors est de nouveau propre ».
+- **Bilan du matin** : à 7 h 30, « Obtenir la qualité de l'air (NAM) » → envoyer le résumé par
+  message.
+- **Capteur en panne** : déclencheur « Capteur NAM muet » → envoyer un message avec le nom du
+  capteur.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+- **Aucun capteur trouvé** : vérifiez que le capteur répond dans un navigateur
+  (`http://<son adresse>/`) depuis un ordinateur du même réseau que Gladys, puis saisissez son
+  adresse IP dans les réglages.
+- **« Demande un nom d'utilisateur et un mot de passe »** : saisissez ceux de l'interface web du
+  capteur.
+- **Les valeurs ne changent pas** : le NAM mesure toutes les 145 secondes par défaut ; vérifiez son
+  « Measuring interval ». Un capteur qui ne lit plus rien (débranché, en panne) n'est plus dans
+  `/data.json` : sa fonctionnalité garde sa dernière valeur.
+- **Une fonctionnalité manque** : elle apparaît dès que le capteur l'a mesurée ; cliquez sur
+  **Mettre à jour** dans l'onglet Découverte.
+- Les logs de l'intégration (Intégrations → Nettigo Air Monitor → Logs) disent quel capteur ne
+  répond pas, et pourquoi.
+
+## Limites
+
+- Lecture seule : l'intégration ne change pas les réglages du capteur, ni ne le redémarre ou le met
+  à jour.
+- Le PM4 (SPS30), la position GPS et le nombre d'échantillons ne sont pas publiés.
+- Les capteurs de particules bon marché surestiment dans l'air humide : les valeurs et le CAQI sont
+  des indications.
+- Le même nom d'utilisateur et le même mot de passe pour tous les capteurs.

@@ -30,6 +30,21 @@ Gladys before reporting a problem.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+What the integration handles:
+
+- `/data/nettigo.json`, in the container's only writable volume: the sensors
+  seen so far (IP address, MAC address, firmware version, the measurements
+  they report). Nothing secret.
+- The user name and password of the sensors' web interface, when set: stored
+  by Gladys in the integration configuration, sent only to the sensors as an
+  HTTP Basic `Authorization` header, never written to `/data` nor logged.
+  HTTP Basic over plain HTTP is what the NAM firmware offers: anyone on the
+  local network can read it on the wire.
+- Network: plain HTTP GET requests (`/data.json`, `/config`) to the sensors on
+  the local network, nothing else; no cloud, no write to the sensors. The mDNS
+  discovery goes through the Gladys core.
+
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+the Nettigo Air Monitor firmware, and the third-party services and devices the
+integration talks to.
