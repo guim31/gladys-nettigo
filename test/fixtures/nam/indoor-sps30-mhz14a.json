@@ -1,0 +1,20 @@
+{
+  "software_version": "NAMF-2020-46",
+  "age": "12",
+  "measurements": "96",
+  "uptime": "13960",
+  "sensordatavalues": [
+    { "value_type": "SPS30_P0", "value": "3.42" },
+    { "value_type": "SPS30_P2", "value": "4.97" },
+    { "value_type": "SPS30_P4", "value": "5.81" },
+    { "value_type": "SPS30_P1", "value": "6.12" },
+    { "value_type": "conc_co2_ppm", "value": "1184" },
+    { "value_type": "HECA_temperature", "value": "21.70" },
+    { "value_type": "HECA_humidity", "value": "44.30" },
+    { "value_type": "ambient_light", "value": "-1" },
+    { "value_type": "samples", "value": "512033" },
+    { "value_type": "min_micro", "value": "38" },
+    { "value_type": "max_micro", "value": "19870" },
+    { "value_type": "signal", "value": "-71" }
+  ]
+}

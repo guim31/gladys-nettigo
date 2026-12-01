@@ -32,15 +32,22 @@ pushing.
 
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/app.js                        registers every SDK handler on the hub (tests use the same wiring)
+src/hub.js                        discovery, identity, reading timer, states, triggers, search report
+src/nam/client.js                 HTTP client of one NAM: GET /data.json, GET /config (MAC), Basic auth
+src/nam/model.js                  /data.json parsing, measurement keys, MAC pattern, CAQI
+src/devices.js                    the Gladys device of a box (features, names in 4 languages)
+src/discovery.js                  mDNS results (_http._tcp, NAM-* names) and a concurrency helper
+src/widgets.js                    the `air_quality` widget
+src/scenes.js                     the `get_air_quality` scene action
+src/messages.js                   texts sent from the container (4 languages), ActionFailure
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+src/store.js, src/issues.js       /data/nettigo.json; failures logged once
+gladys-assistant-integration.json manifest: name, config_schema, actions, triggers, widget...
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys (same sections)
+scripts/probe.mjs                 read a real NAM (read only), `--raw` for fixtures
+scripts/fake-nam.mjs              serve a fake NAM over HTTP (tests in Docker, by hand)
+test/                             node --test, against the SDK's fake Gladys and test/helpers/fakeNam.js
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -259,3 +266,27 @@ long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige 
 - Docs `en`, `fr`, `de`, `es` avec les mêmes sections.
 - Chauffe, ouverture, sécurité : ne rien rendre pilotable « comme un thermostat » ou par un assistant
   vocal quand une erreur serait dangereuse (leçon d'OctoPrint).
+
+## Intégration Nettigo Air Monitor
+
+- **API** (firmware NAMF, et airRohr dont il dérive) : `GET /data.json`, valeurs en chaînes dans
+  `sensordatavalues[]` (`value_type`/`value`) ; les pressions sont en pascals (converties en hPa) ;
+  `ambient_light` vaut -1 sans BH1750 ; `SPS30_P4` (PM4) et `GPS_*` sont ignorés. Lecture des clés
+  comme la bibliothèque `nettigo-air-monitor` de Home Assistant (bieniu, Apache-2.0), dont viennent
+  trois fixtures de `test/fixtures/nam/` (coordonnées GPS remplacées).
+- **Identité** : l'adresse MAC, lue sur la page `/config` (« MAC: AA:BB:… » sur NAMF, « ID: n
+  (aabbcc…) » sur airRohr). `/config` exige les identifiants quand l'interface est protégée,
+  `/data.json` d'ordinaire non : sans identifiants, un NAM protégé n'est pas ajouté (statut de
+  connexion « credentials »). `/data.json` n'a pas d'identité : la lecture périodique revérifie la
+  MAC seulement quand une mesure inconnue apparaît (autre boîtier à cette adresse) ; la recherche
+  toutes les 30 min suit les changements d'adresse.
+- **mDNS** : `_http._tcp`, gardé seulement pour un nom d'instance `NAM-…` ou un TXT
+  `manufacturer=nettigo` (les deux marques de Home Assistant) ; les airRohr (`airRohr-…`) ne sont
+  pas proposés : ils relèvent de `gladys-sensor-community`, qui les lit aussi en local.
+- **Cadence** : le NAM mesure toutes les 145 s par défaut ; lecture par minuteur du conteneur
+  (1, 2, 5 ou 10 min, défaut 2), `should_poll: false`, `onPoll` en repli.
+- **CAQI** : grille horaire CITEAIR comme `aqipy` (plancher au µg, interpolation par bande, plafond
+  100), pire des capteurs de particules présents. Le déclencheur `air_quality_changed` attend deux
+  lectures de suite au nouveau niveau ; le premier niveau après un démarrage est pris sans
+  événement.
+- Un boîtier qui n'a encore rien mesuré n'est pas publié (un appareil sans fonctionnalité).
