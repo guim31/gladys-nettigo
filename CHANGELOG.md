@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
 ### Added
 
 - Nettigo Air Monitor (NAMF firmware) sensors read on the local network
@@ -27,4 +29,5 @@ the notes of the version's GitHub Release.
 - Configuration action "Search for sensors", documentation in English, French,
   German and Spanish.
 
-[Unreleased]: https://github.com/guim31/gladys-nettigo/commits/main
+[Unreleased]: https://github.com/guim31/gladys-nettigo/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-nettigo/releases/tag/v1.0.0
